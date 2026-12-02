@@ -70,8 +70,16 @@ local function get_mapping_desc(mapping_name)
   return string.format("Copy with context (%s)", mapping_name)
 end
 
+local keymaps = {}
+
 function M.setup()
   local config = require("copy_with_context.config")
+
+  for _, lhs in ipairs(keymaps) do
+    pcall(vim.keymap.del, "n", lhs)
+    pcall(vim.keymap.del, "x", lhs)
+  end
+  keymaps = {}
 
   -- Set up keymaps for all defined mappings
   for mapping_name, keymap in pairs(config.options.mappings) do
@@ -92,6 +100,8 @@ function M.setup()
       ),
       { silent = true, desc = desc }
     )
+
+    table.insert(keymaps, keymap)
   end
 end
 
