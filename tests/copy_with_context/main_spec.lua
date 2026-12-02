@@ -4,6 +4,7 @@ _G.vim = {
   },
   keymap = {
     set = function() end,
+    del = function() end,
   },
 }
 
@@ -40,6 +41,7 @@ describe("Main Module", function()
     stub(url_builder, "build_url").returns(nil)
     stub(vim.api, "nvim_echo")
     stub(vim.keymap, "set")
+    stub(vim.keymap, "del")
   end)
 
   after_each(function()
@@ -53,6 +55,7 @@ describe("Main Module", function()
     url_builder.build_url:revert()
     vim.api.nvim_echo:revert()
     vim.keymap.set:revert()
+    vim.keymap.del:revert()
   end)
 
   it("copies content with context (relative mapping, non-visual mode)", function()
@@ -173,6 +176,19 @@ describe("Main Module", function()
     -- Cleanup
     config.options.mappings.custom = nil
     config.options.formats.custom = nil
+  end)
+
+  it("removes previous mappings on repeated setup", function()
+    main.setup()
+
+    config.options.mappings.relative = "<leader>cX"
+    main.setup()
+
+    assert.stub(vim.keymap.del).was_called_with("n", "<leader>cy")
+    assert.stub(vim.keymap.del).was_called_with("x", "<leader>cy")
+    assert.stub(vim.keymap.set).was_called_with("n", "<leader>cX", match._, match._)
+
+    config.options.mappings.relative = "<leader>cy"
   end)
 
   it("uses output_formats when available (takes precedence over formats)", function()
