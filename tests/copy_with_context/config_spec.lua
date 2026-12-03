@@ -56,6 +56,25 @@ describe("Config Module", function()
     assert.is_not_nil(config.options.formats)
   end)
 
+  it("accepts mappings = false to disable all mappings", function()
+    local ok, err = pcall(config.setup, { mappings = false })
+    assert.is_true(ok, err)
+    assert.same({}, config.options.mappings)
+  end)
+
+  it("treats any non-table mappings value as no mappings", function()
+    local ok, err = pcall(config.setup, { mappings = true })
+    assert.is_true(ok, err)
+    assert.same({}, config.options.mappings)
+  end)
+
+  it("allows disabling a single default mapping with false", function()
+    local ok, err = pcall(config.setup, { mappings = { absolute = false } })
+    assert.is_true(ok, err)
+    assert.equals("<leader>cy", config.options.mappings.relative)
+    assert.is_false(config.options.mappings.absolute)
+  end)
+
   it("merges user options with defaults", function()
     config.setup({
       mappings = { relative = "<leader>new" },

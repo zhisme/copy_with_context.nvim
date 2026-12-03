@@ -81,27 +81,35 @@ function M.setup()
   end
   keymaps = {}
 
-  -- Set up keymaps for all defined mappings
-  for mapping_name, keymap in pairs(config.options.mappings) do
-    local desc = get_mapping_desc(mapping_name)
+  local mappings = config.options.mappings
+  if type(mappings) ~= "table" then
+    return
+  end
 
-    -- Normal mode mapping
-    vim.keymap.set("n", keymap, function()
-      M.copy_with_context(mapping_name, false)
-    end, { silent = false, desc = desc })
+  -- Set up keymaps for all defined mappings; false/nil/non-string entries
+  -- mean the mapping is disabled
+  for mapping_name, keymap in pairs(mappings) do
+    if type(keymap) == "string" and keymap ~= "" then
+      local desc = get_mapping_desc(mapping_name)
 
-    -- Visual mode mapping
-    vim.keymap.set(
-      "x",
-      keymap,
-      string.format(
-        ':<C-u>lua require("copy_with_context.main").copy_with_context("%s", true)<CR>',
-        mapping_name
-      ),
-      { silent = true, desc = desc }
-    )
+      -- Normal mode mapping
+      vim.keymap.set("n", keymap, function()
+        M.copy_with_context(mapping_name, false)
+      end, { silent = false, desc = desc })
 
-    table.insert(keymaps, keymap)
+      -- Visual mode mapping
+      vim.keymap.set(
+        "x",
+        keymap,
+        string.format(
+          ':<C-u>lua require("copy_with_context.main").copy_with_context("%s", true)<CR>',
+          mapping_name
+        ),
+        { silent = true, desc = desc }
+      )
+
+      table.insert(keymaps, keymap)
+    end
   end
 end
 
