@@ -211,6 +211,74 @@ describe("Git utilities", function()
       }, result)
     end)
 
+    describe("normalized URL forms", function()
+      local cases = {
+        {
+          "ssh:// URL with .git",
+          "ssh://git@github.com/user/repo.git",
+          "github.com",
+          "user",
+          "repo",
+        },
+        {
+          "ssh:// URL without .git",
+          "ssh://git@github.com/user/repo",
+          "github.com",
+          "user",
+          "repo",
+        },
+        {
+          "ssh:// URL with port",
+          "ssh://git@git.example.com:2222/user/repo.git",
+          "git.example.com",
+          "user",
+          "repo",
+        },
+        {
+          "ssh:// URL with nested groups",
+          "ssh://git@gitlab.com/group/subgroup/repo.git",
+          "gitlab.com",
+          "group/subgroup",
+          "repo",
+        },
+        {
+          "HTTPS URL with trailing slash",
+          "https://github.com/user/repo/",
+          "github.com",
+          "user",
+          "repo",
+        },
+        {
+          "HTTPS URL with .git and trailing slash",
+          "https://github.com/user/repo.git/",
+          "github.com",
+          "user",
+          "repo",
+        },
+        {
+          "SSH URL with trailing slash",
+          "git@github.com:user/repo/",
+          "github.com",
+          "user",
+          "repo",
+        },
+        {
+          "git:// URL with trailing slash",
+          "git://github.com/user/repo/",
+          "github.com",
+          "user",
+          "repo",
+        },
+      }
+
+      for _, case in ipairs(cases) do
+        it("parses " .. case[1], function()
+          local result = git.parse_remote_url(case[2])
+          assert.same({ provider = case[3], owner = case[4], repo = case[5] }, result)
+        end)
+      end
+    end)
+
     it("returns nil for invalid URL", function()
       local result = git.parse_remote_url("invalid-url")
       assert.is_nil(result)
