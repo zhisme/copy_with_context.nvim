@@ -24,15 +24,15 @@ function M.setup(opts)
     M.options = vim.tbl_deep_extend("force", M.options, opts)
   end
 
-  -- `mappings = false` (or any non-table) disables every mapping
-  if type(M.options.mappings) ~= "table" then
-    M.options.mappings = {}
-  end
-
   -- Validate configuration
   local valid, err = user_config_validation.validate(M.options)
   if not valid then
     error(string.format("Invalid configuration: %s", err))
+  end
+
+  -- `mappings = false` (or any non-table) disables every mapping
+  if type(M.options.mappings) ~= "table" then
+    M.options.mappings = {}
   end
 
   -- Validate each format string (is_output_format = false)

@@ -68,6 +68,38 @@ describe("Config Module", function()
     assert.same({}, config.options.mappings)
   end)
 
+  it("allows a custom format whose mapping is disabled with false", function()
+    local ok, err = pcall(config.setup, {
+      mappings = { custom = false },
+      formats = { custom = "# {filepath}" },
+    })
+    assert.is_true(ok, err)
+    assert.is_false(config.options.mappings.custom)
+  end)
+
+  it("allows a custom output_format whose mapping is disabled with false", function()
+    local ok, err = pcall(config.setup, {
+      mappings = { custom = false },
+      output_formats = { custom = "{copied_text}\n# {filepath}" },
+    })
+    assert.is_true(ok, err)
+  end)
+
+  it("allows custom formats and output_formats when mappings = false", function()
+    local ok, err = pcall(config.setup, {
+      mappings = false,
+      formats = { custom = "# {filepath}" },
+      output_formats = { other = "{copied_text}\n# {filepath}" },
+    })
+    assert.is_true(ok, err)
+    assert.same({}, config.options.mappings)
+  end)
+
+  it("still rejects a format with no mapping entry", function()
+    local ok = pcall(config.setup, { formats = { custom = "# {filepath}" } })
+    assert.is_false(ok)
+  end)
+
   it("allows disabling a single default mapping with false", function()
     local ok, err = pcall(config.setup, { mappings = { absolute = false } })
     assert.is_true(ok, err)
