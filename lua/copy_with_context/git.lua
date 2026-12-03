@@ -28,13 +28,33 @@ function M.get_remote_url()
   return first_url
 end
 
+-- Normalize a remote URL so the parsers below only see one shape per protocol:
+-- strips trailing slashes and rewrites ssh://[user@]host[:port]/path to git@host:path
+local function normalize_remote_url(url)
+  url = url:gsub("/+$", "")
+
+  local host, path = url:match("^ssh://[^/@]+@([^/]+)/(.+)$")
+  if not host then
+    host, path = url:match("^ssh://([^/@]+)/(.+)$")
+  end
+  if host and path then
+    host = host:gsub(":%d+$", "")
+    return "git@" .. host .. ":" .. path
+  end
+
+  return url
+end
+
 -- Parse remote URL to extract provider, owner, and repo
--- Supports HTTPS, SSH, and git:// formats
+-- Supports HTTPS, SSH (scp-like and ssh://), and git:// formats
+-- Tolerates trailing slashes and an explicit port in ssh:// URLs
 -- Handles nested groups (e.g., gitlab.com/group/subgroup/repo)
 function M.parse_remote_url(url)
   if not url then
     return nil
   end
+
+  url = normalize_remote_url(url)
 
   local provider, path
 
