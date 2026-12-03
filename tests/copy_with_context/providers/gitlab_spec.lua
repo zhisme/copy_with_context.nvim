@@ -13,7 +13,16 @@ describe("GitLab provider", function()
 
     it("matches self-hosted GitLab domains", function()
       assert.is_true(gitlab.matches("gitlab.example.com"))
-      assert.is_true(gitlab.matches("mygitlab.company.com"))
+      assert.is_true(gitlab.matches("code.gitlab.com"))
+    end)
+
+    it("does not match hosts that merely contain 'gitlab'", function()
+      assert.is_false(gitlab.matches("notgitlab.com"))
+      assert.is_false(gitlab.matches("mygitlab.company.com"))
+      assert.is_false(gitlab.matches("gitlab-mirror.com"))
+      assert.is_false(gitlab.matches("gitlabxcom"))
+      assert.is_false(gitlab.matches("github.com"))
+      assert.is_false(gitlab.matches("example.com"))
     end)
   end)
 

@@ -22,6 +22,11 @@ describe("Provider detection and factory", function()
       assert.equals("github", provider.name)
     end)
 
+    it("does not detect a provider for hosts that merely contain a provider name", function()
+      assert.is_nil(providers.detect_provider("notgithub.com"))
+      assert.is_nil(providers.detect_provider("notgitlab.com"))
+    end)
+
     it("detects GitLab provider", function()
       local provider = providers.detect_provider("gitlab.com")
       assert.is_not_nil(provider)
