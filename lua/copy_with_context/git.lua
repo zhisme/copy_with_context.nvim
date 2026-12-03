@@ -2,15 +2,19 @@
 
 local M = {}
 
+-- All helpers pass argv lists to vim.fn.system (no shell, so no cmd.exe vs sh quoting
+-- or redirection issues). stderr is merged into the output, so callers must check
+-- vim.v.shell_error before using the result.
+
 -- Check if current file is in a git repository
 function M.is_git_repo()
-  local result = vim.fn.system("git rev-parse --is-inside-work-tree 2>/dev/null")
+  local result = vim.fn.system({ "git", "rev-parse", "--is-inside-work-tree" })
   return vim.v.shell_error == 0 and vim.fn.trim(result) == "true"
 end
 
 -- Get the remote URL (prefer 'origin', fallback to first available)
 function M.get_remote_url()
-  local result = vim.fn.system("git remote -v 2>/dev/null")
+  local result = vim.fn.system({ "git", "remote", "-v" })
   if vim.v.shell_error ~= 0 or result == "" then
     return nil
   end
@@ -117,7 +121,7 @@ end
 
 -- Get current commit SHA (full 40 characters)
 function M.get_current_commit()
-  local result = vim.fn.system("git rev-parse HEAD 2>/dev/null")
+  local result = vim.fn.system({ "git", "rev-parse", "HEAD" })
   if vim.v.shell_error ~= 0 then
     return nil
   end
@@ -132,9 +136,7 @@ function M.get_file_git_path(file_path)
     abs_path = vim.fn.fnamemodify(file_path, ":p")
   end
 
-  local result = vim.fn.system(
-    string.format("git ls-files --full-name %s 2>/dev/null", vim.fn.shellescape(abs_path))
-  )
+  local result = vim.fn.system({ "git", "ls-files", "--full-name", abs_path })
   if vim.v.shell_error ~= 0 or result == "" then
     return nil
   end

@@ -116,6 +116,61 @@ describe("Git utilities", function()
     end)
   end)
 
+  describe("command invocation (no shell)", function()
+    local calls
+
+    local function record(output, code)
+      calls = {}
+      vim.fn.system = function(cmd)
+        table.insert(calls, cmd)
+        vim.v.shell_error = code
+        return output
+      end
+    end
+
+    local function assert_list_call(cmd)
+      assert.is_equal("table", type(cmd))
+      assert.is_equal("git", cmd[1])
+      for _, arg in ipairs(cmd) do
+        assert.is_nil(arg:find("2>", 1, true))
+        assert.is_nil(arg:find("/dev/null", 1, true))
+      end
+    end
+
+    it("is_git_repo passes a list", function()
+      record("true\n", 0)
+      assert.is_true(git.is_git_repo())
+      assert_list_call(calls[1])
+    end)
+
+    it("get_remote_url passes a list", function()
+      record("origin\thttps://github.com/u/r.git (fetch)\n", 0)
+      assert.is_equal("https://github.com/u/r.git", git.get_remote_url())
+      assert_list_call(calls[1])
+    end)
+
+    it("get_current_commit passes a list", function()
+      record("abc123\n", 0)
+      assert.is_equal("abc123", git.get_current_commit())
+      assert_list_call(calls[1])
+    end)
+
+    it("get_file_git_path passes the path as a single unescaped argument", function()
+      record("src/a b.lua\n", 0)
+      assert.is_equal("src/a b.lua", git.get_file_git_path("C:\\repo\\src\\a b.lua"))
+      assert_list_call(calls[1])
+      assert.is_equal("C:\\repo\\src\\a b.lua", calls[1][#calls[1]])
+    end)
+
+    it("treats non-zero shell_error as nil even when stderr text is returned", function()
+      record("fatal: not a git repository\n", 128)
+      assert.is_false(git.is_git_repo())
+      assert.is_nil(git.get_remote_url())
+      assert.is_nil(git.get_current_commit())
+      assert.is_nil(git.get_file_git_path("/tmp/x.lua"))
+    end)
+  end)
+
   describe("parse_remote_url", function()
     it("parses HTTPS URL with .git", function()
       local result = git.parse_remote_url("https://github.com/user/repo.git")
