@@ -30,6 +30,11 @@ function M.setup(opts)
     error(string.format("Invalid configuration: %s", err))
   end
 
+  -- `mappings = false` (or any non-table) disables every mapping
+  if type(M.options.mappings) ~= "table" then
+    M.options.mappings = {}
+  end
+
   -- Validate each format string (is_output_format = false)
   for format_name, format_string in pairs(M.options.formats or {}) do
     local format_valid, format_err =
