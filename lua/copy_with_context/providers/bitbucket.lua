@@ -5,8 +5,11 @@ local M = {}
 M.name = "bitbucket"
 
 -- Check if this provider handles the given domain
+-- bitbucket.org, self-hosted bitbucket.<domain> hosts, or *.bitbucket.org
 function M.matches(domain)
-  return domain == "bitbucket.org" or domain:match("%.bitbucket%.org$") ~= nil
+  return domain == "bitbucket.org"
+    or domain:match("^bitbucket%.") ~= nil
+    or domain:match("%.bitbucket%.org$") ~= nil
 end
 
 -- Build URL for Bitbucket
