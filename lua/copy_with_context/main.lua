@@ -22,6 +22,22 @@ function M.copy_with_context(mapping_name, is_visual)
     file_path = utils.get_file_path(false)
   end
 
+  -- Buffers without a file name (e.g. fresh nvim, :enew) have no path to
+  -- describe, so copy just the content instead of a bogus "# :1" line
+  if file_path == nil or file_path == "" then
+    utils.copy_to_clipboard(content)
+    vim.api.nvim_echo({
+      {
+        string.format(
+          "Copied %s without context (buffer has no file name)",
+          is_visual and "selection" or "line"
+        ),
+        "None",
+      },
+    }, false, {})
+    return
+  end
+
   -- Determine format name (relative/absolute use "default")
   local format_name = mapping_name
   if mapping_name == "relative" or mapping_name == "absolute" then
