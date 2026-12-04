@@ -445,6 +445,69 @@ describe("Git utilities", function()
           "user",
           "repo",
         },
+        {
+          "HTTPS URL with user and password",
+          "https://x-access-token:ghp_xxx@github.com/owner/repo.git",
+          "github.com",
+          "owner",
+          "repo",
+        },
+        {
+          "HTTPS URL with user only",
+          "https://ghp_xxx@github.com/owner/repo.git",
+          "github.com",
+          "owner",
+          "repo",
+        },
+        {
+          "HTTP URL with user and password",
+          "http://user:secret@git.example.com/owner/repo",
+          "git.example.com",
+          "owner",
+          "repo",
+        },
+        {
+          "HTTPS URL with percent-encoded and colon characters in token",
+          "https://oauth2:p%40ss%3Aw:rd@gitlab.com/group/subgroup/repo.git",
+          "gitlab.com",
+          "group/subgroup",
+          "repo",
+        },
+        {
+          "HTTPS URL with raw @ in password",
+          "https://user:p@ss@github.com/owner/repo.git",
+          "github.com",
+          "owner",
+          "repo",
+        },
+        {
+          "HTTPS URL with credentials and trailing slash",
+          "https://user:token@github.com/owner/repo/",
+          "github.com",
+          "owner",
+          "repo",
+        },
+        {
+          "ssh:// URL with user and password",
+          "ssh://user:pass@github.com/owner/repo.git",
+          "github.com",
+          "owner",
+          "repo",
+        },
+        {
+          "ssh:// URL with user, password and port",
+          "ssh://user:pass@git.example.com:2222/owner/repo.git",
+          "git.example.com",
+          "owner",
+          "repo",
+        },
+        {
+          "git:// URL with user and password",
+          "git://user:pass@github.com/owner/repo.git",
+          "github.com",
+          "owner",
+          "repo",
+        },
       }
 
       for _, case in ipairs(cases) do
@@ -453,6 +516,14 @@ describe("Git utilities", function()
           assert.same({ provider = case[3], owner = case[4], repo = case[5] }, result)
         end)
       end
+    end)
+
+    it("never includes credentials in the provider", function()
+      local result =
+        git.parse_remote_url("https://x-access-token:ghp_xxx@github.com/owner/repo.git")
+      assert.equals("github.com", result.provider)
+      assert.is_nil(result.provider:find("@", 1, true))
+      assert.is_nil(result.provider:find("ghp_xxx", 1, true))
     end)
 
     it("returns nil for invalid URL", function()

@@ -63,9 +63,19 @@ function M.get_remote_url()
 end
 
 -- Normalize a remote URL so the parsers below only see one shape per protocol:
--- strips trailing slashes and rewrites ssh://[user@]host[:port]/path to git@host:path
+-- strips credentials (user[:password]@) from scheme URLs, strips trailing slashes
+-- and rewrites ssh://[user@]host[:port]/path to git@host:path
 local function normalize_remote_url(url)
   url = url:gsub("/+$", "")
+
+  -- Drop userinfo from the authority of scheme URLs so credentials never reach the
+  -- provider string. The greedy match runs up to the last "@" before the first "/".
+  -- scp-like git@host:path has no scheme and is left alone.
+  local scheme, rest = url:match("^(%a[%w+.-]*://)(.*)$")
+  if scheme then
+    local authority, tail = rest:match("^([^/]*)(.*)$")
+    url = scheme .. authority:gsub("^.*@", "") .. tail
+  end
 
   local host, path = url:match("^ssh://[^/@]+@([^/]+)/(.+)$")
   if not host then
