@@ -81,6 +81,33 @@ describe("Main Module", function()
     assert.stub(vim.api.nvim_echo).was_called()
   end)
 
+  it("copies only the content when the buffer has no file name", function()
+    utils.get_file_path:revert()
+    stub(utils, "get_file_path").returns("")
+    utils.process_lines:revert()
+    stub(utils, "process_lines").returns({ "line 1" })
+
+    main.copy_with_context("relative", false)
+
+    assert.stub(utils.copy_to_clipboard).was_called_with("line 1")
+    assert.stub(formatter.format).was_not_called()
+    assert.stub(url_builder.build_url).was_not_called()
+    assert.stub(vim.api.nvim_echo).was_called()
+  end)
+
+  it("copies only the content for output_formats when the buffer has no file name", function()
+    utils.get_file_path:revert()
+    stub(utils, "get_file_path").returns("")
+    config.options.output_formats = { default = "{copied_text}\n\n# {filepath}:{line}" }
+
+    main.copy_with_context("absolute", true)
+
+    assert.stub(utils.copy_to_clipboard).was_called_with("line 1\nline 2")
+    assert.stub(formatter.format).was_not_called()
+
+    config.options.output_formats = {}
+  end)
+
   it("copies content with custom mapping", function()
     -- Add custom mapping to config
     config.options.mappings.custom = "<leader>cc"
