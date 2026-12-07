@@ -5,8 +5,11 @@ local M = {}
 M.name = "github"
 
 -- Check if this provider handles the given domain
+-- github.com, GitHub Enterprise hosts starting with "github.", or *.github.com
 function M.matches(domain)
-  return domain == "github.com" or domain:match("github") ~= nil
+  return domain == "github.com"
+    or domain:match("^github%.") ~= nil
+    or domain:match("%.github%.com$") ~= nil
 end
 
 -- Build URL for GitHub
