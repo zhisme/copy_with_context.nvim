@@ -200,6 +200,17 @@ describe("Main Module", function()
     assert.stub(vim.keymap.set).was_not_called()
   end)
 
+  it("does nothing when mappings is not a table", function()
+    local saved = config.options.mappings
+    config.options.mappings = nil
+
+    local ok, err = pcall(main.setup)
+    config.options.mappings = saved
+
+    assert.is_true(ok, err)
+    assert.stub(vim.keymap.set).was_not_called()
+  end)
+
   it("skips mappings that are set to false", function()
     local saved = config.options.mappings
     config.options.mappings = { relative = "<leader>cy", absolute = false }
