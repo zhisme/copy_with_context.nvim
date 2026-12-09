@@ -2,16 +2,50 @@
 
 local M = {}
 
+-- All helpers go through run_git, which starts git with an argv list via jobstart:
+-- no shell (so no cmd.exe vs sh quoting or redirection issues) and only stdout is
+-- captured, so stderr warnings on a successful command never reach the parsers.
+-- run_git returns stdout, or nil if git is missing, fails to start, times out or exits non-zero.
+
+local GIT_TIMEOUT_MS = 5000
+
+local function run_git(args)
+  if vim.fn.executable("git") ~= 1 then
+    return nil
+  end
+
+  local lines = {}
+  local ok, job = pcall(vim.fn.jobstart, vim.list_extend({ "git" }, args), {
+    stdout_buffered = true,
+    on_stdout = function(_, data)
+      lines = data or {}
+    end,
+  })
+  if not ok or type(job) ~= "number" or job <= 0 then
+    return nil
+  end
+
+  local status = vim.fn.jobwait({ job }, GIT_TIMEOUT_MS)[1]
+  if status ~= 0 then
+    if status == -1 then
+      pcall(vim.fn.jobstop, job)
+    end
+    return nil
+  end
+
+  return table.concat(lines, "\n")
+end
+
 -- Check if current file is in a git repository
 function M.is_git_repo()
-  local result = vim.fn.system("git rev-parse --is-inside-work-tree 2>/dev/null")
-  return vim.v.shell_error == 0 and vim.fn.trim(result) == "true"
+  local result = run_git({ "rev-parse", "--is-inside-work-tree" })
+  return result ~= nil and vim.fn.trim(result) == "true"
 end
 
 -- Get the remote URL (prefer 'origin', fallback to first available)
 function M.get_remote_url()
-  local result = vim.fn.system("git remote -v 2>/dev/null")
-  if vim.v.shell_error ~= 0 or result == "" then
+  local result = run_git({ "remote", "-v" })
+  if not result or result == "" then
     return nil
   end
 
@@ -29,9 +63,19 @@ function M.get_remote_url()
 end
 
 -- Normalize a remote URL so the parsers below only see one shape per protocol:
--- strips trailing slashes and rewrites ssh://[user@]host[:port]/path to git@host:path
+-- strips credentials (user[:password]@) from scheme URLs, strips trailing slashes
+-- and rewrites ssh://[user@]host[:port]/path to git@host:path
 local function normalize_remote_url(url)
   url = url:gsub("/+$", "")
+
+  -- Drop userinfo from the authority of scheme URLs so credentials never reach the
+  -- provider string. The greedy match runs up to the last "@" before the first "/".
+  -- scp-like git@host:path has no scheme and is left alone.
+  local scheme, rest = url:match("^(%a[%w+.-]*://)(.*)$")
+  if scheme then
+    local authority, tail = rest:match("^([^/]*)(.*)$")
+    url = scheme .. authority:gsub("^.*@", "") .. tail
+  end
 
   local host, path = url:match("^ssh://[^/@]+@([^/]+)/(.+)$")
   if not host then
@@ -117,8 +161,8 @@ end
 
 -- Get current commit SHA (full 40 characters)
 function M.get_current_commit()
-  local result = vim.fn.system("git rev-parse HEAD 2>/dev/null")
-  if vim.v.shell_error ~= 0 then
+  local result = run_git({ "rev-parse", "HEAD" })
+  if not result then
     return nil
   end
   return vim.fn.trim(result)
@@ -132,10 +176,8 @@ function M.get_file_git_path(file_path)
     abs_path = vim.fn.fnamemodify(file_path, ":p")
   end
 
-  local result = vim.fn.system(
-    string.format("git ls-files --full-name %s 2>/dev/null", vim.fn.shellescape(abs_path))
-  )
-  if vim.v.shell_error ~= 0 or result == "" then
+  local result = run_git({ "ls-files", "--full-name", abs_path })
+  if not result or result == "" then
     return nil
   end
 

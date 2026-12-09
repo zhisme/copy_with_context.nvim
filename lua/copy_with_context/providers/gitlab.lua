@@ -5,9 +5,11 @@ local M = {}
 M.name = "gitlab"
 
 -- Check if this provider handles the given domain
--- GitLab.com or assume self-hosted GitLab as fallback
+-- GitLab.com, self-hosted gitlab.<domain> hosts, or *.gitlab.com
 function M.matches(domain)
-  return domain == "gitlab.com" or domain:match("gitlab") ~= nil
+  return domain == "gitlab.com"
+    or domain:match("^gitlab%.") ~= nil
+    or domain:match("%.gitlab%.com$") ~= nil
 end
 
 -- Build URL for GitLab
