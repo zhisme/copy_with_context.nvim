@@ -189,6 +189,41 @@ describe("Main Module", function()
       .was_called_with("x", config.options.mappings.absolute, match._, match._)
   end)
 
+  it("sets no key mappings when mappings is false", function()
+    local saved = config.options.mappings
+    config.options.mappings = false
+
+    local ok, err = pcall(main.setup)
+    config.options.mappings = saved
+
+    assert.is_true(ok, err)
+    assert.stub(vim.keymap.set).was_not_called()
+  end)
+
+  it("does nothing when mappings is not a table", function()
+    local saved = config.options.mappings
+    config.options.mappings = nil
+
+    local ok, err = pcall(main.setup)
+    config.options.mappings = saved
+
+    assert.is_true(ok, err)
+    assert.stub(vim.keymap.set).was_not_called()
+  end)
+
+  it("skips mappings that are set to false", function()
+    local saved = config.options.mappings
+    config.options.mappings = { relative = "<leader>cy", absolute = false }
+
+    local ok, err = pcall(main.setup)
+    config.options.mappings = saved
+
+    assert.is_true(ok, err)
+    assert.stub(vim.keymap.set).was_called_with("n", "<leader>cy", match._, match._)
+    assert.stub(vim.keymap.set).was_called_with("x", "<leader>cy", match._, match._)
+    assert.stub(vim.keymap.set).was_called(2)
+  end)
+
   it("sets up key mappings for custom mappings", function()
     -- Add custom mapping
     config.options.mappings.custom = "<leader>cc"

@@ -10,7 +10,12 @@ function M.validate(config)
     return true, nil
   end
 
+  -- `mappings = false` (or any non-table) disables every mapping, so formats need no mapping
+  local all_disabled = config.mappings ~= nil and type(config.mappings) ~= "table"
   local mappings = config.mappings or {}
+  if type(mappings) ~= "table" then
+    mappings = {}
+  end
   local formats = config.formats or {}
   local output_formats = config.output_formats or {}
 
@@ -48,7 +53,8 @@ function M.validate(config)
   -- Check: every format (except default) should have a mapping
   for format_name, _ in pairs(formats) do
     if format_name ~= "default" then
-      if not mappings[format_name] then
+      -- nil means missing (error); false means explicitly disabled (allowed)
+      if mappings[format_name] == nil and not all_disabled then
         return false,
           string.format(
             "Format '%s' has no matching mapping. Add 'mappings.%s' or remove the format",
@@ -62,7 +68,7 @@ function M.validate(config)
   -- Check: every output_format (except default) should have a mapping
   for format_name, _ in pairs(output_formats) do
     if format_name ~= "default" then
-      if not mappings[format_name] then
+      if mappings[format_name] == nil and not all_disabled then
         return false,
           string.format(
             "Output format '%s' has no matching mapping. Add 'mappings.%s' or remove the output_format",
